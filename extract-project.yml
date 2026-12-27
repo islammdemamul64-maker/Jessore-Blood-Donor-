@@ -1,0 +1,48 @@
+name: Extract and Build Jessore Blood Donor
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project ZIP
+        run: |
+          unzip -o Jessore_Blood_Donor_Android_Project.zip -d /tmp/jbd
+          cp -a /tmp/jbd/JessoreBloodDonor/. .
+          rm -rf /tmp/jbd
+          rm -f Jessore_Blood_Donor_Android_Project.zip
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract Android project files" || echo "No changes"
+          git push
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build Android APK
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jessore-Blood-Donor-APK
+          path: app/build/outputs/apk/debug/*.apk
